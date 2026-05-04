@@ -1,5 +1,7 @@
 # 基于 AI 的新闻热点聚合及可视化系统
 
+数据库课程设计，用pyqt搭建的新闻聚合数据可视化界面，用到的技术栈有pyqt、pymysql、jieba、pandas、matlbplot、request，爬取的网站有wangyi和xinlang，结果展示词云、新闻来源比例饼图、top评论数新闻、新闻发布时间集中区间等等。
+
 本项目是一个基于 Python + PyQt5 + MySQL 的新闻聚合与可视化分析系统，支持从网易、新浪等门户网站爬取新闻数据，存入数据库进行管理（增删改查），并基于 `matplotlib` 与 `wordcloud` 对新闻数据进行可视化分析（词云、饼图、时段分布、热点 TOP5 等）。
 
 ---
