@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# IDE
+.idea/
+.vscode/
+
+# 大文件 / 媒体文件（GitHub 单文件限制 100MB）
+测试视频.mp4
+*.mp4
