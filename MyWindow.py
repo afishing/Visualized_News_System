@@ -26,6 +26,10 @@ class MyWindow(QMainWindow, Ui_Form):
 
 
         # 给init_btn绑定点击事件
+        self.search_button = QPushButton("组合检索 (Ctrl+F)", self)
+        self.search_button.setGeometry(20, 586, 155, 27)
+        self.search_button.setShortcut("Ctrl+F")
+        self.search_button.clicked.connect(self.open_news_search)
         self.init_btn.clicked.connect(self.generate_wordcloud_and_piechart)
         self.init_btn_2.clicked.connect(self.show_data_news)
         self.show_btn.clicked.connect(self.show_juhe_table)
@@ -42,6 +46,20 @@ class MyWindow(QMainWindow, Ui_Form):
         self.pushButton_2.clicked.connect(self.find_like_title_news)
 
         self.pushButton_3.clicked.connect(self.find_most_news)
+
+    def open_news_search(self):
+        from news_search import NewsSearchDialog
+
+        db = Database()
+        try:
+            articles = db.get_news()
+        finally:
+            db.close()
+        dialog = NewsSearchDialog(articles, self)
+        try:
+            dialog.exec_()
+        finally:
+            dialog.deleteLater()
 
     def find_most_news(self):
         data = Database().find_most_news()
