@@ -26,6 +26,10 @@ class MyWindow(QMainWindow, Ui_Form):
 
 
         # 给init_btn绑定点击事件
+        self.search_button = QPushButton("组合检索 (Ctrl+F)", self)
+        self.search_button.setGeometry(20, 586, 155, 27)
+        self.search_button.setShortcut("Ctrl+F")
+        self.search_button.clicked.connect(self.open_news_search)
         self.init_btn.clicked.connect(self.generate_wordcloud_and_piechart)
         self.init_btn_2.clicked.connect(self.show_data_news)
         self.show_btn.clicked.connect(self.show_juhe_table)
@@ -42,6 +46,20 @@ class MyWindow(QMainWindow, Ui_Form):
         self.pushButton_2.clicked.connect(self.find_like_title_news)
 
         self.pushButton_3.clicked.connect(self.find_most_news)
+
+    def open_news_search(self):
+        from news_search import NewsSearchDialog
+
+        db = Database()
+        try:
+            articles = db.get_news()
+        finally:
+            db.close()
+        dialog = NewsSearchDialog(articles, self)
+        try:
+            dialog.exec_()
+        finally:
+            dialog.deleteLater()
 
     def find_most_news(self):
         data = Database().find_most_news()
@@ -308,57 +326,47 @@ class MyWindow(QMainWindow, Ui_Form):
 
 
     def generate_wordcloud_and_piechart(self):
-        """根据主题生成词云和饼图"""
+        """按新闻条数统计来源占比，标题文本仅用于生成词云。"""
         db = Database()
+        try:
+            wy_data = db.get_news_wy()
+            xl_data = db.get_news_xl()
+        finally:
+            db.close()
 
-        # 模拟数据
-        wy_data = db.get_news_wy()
-        xl_data = db.get_news_xl()
-        text_wy = ''
-        text_xl = ''
-        for item in wy_data:
-            text_wy += item[3]
-        for item in xl_data:
-            text_xl += item[3]
+        self._show_wordcloud(self.wordcloud_wy, wy_data, "wordcloud_wy.png")
+        self._show_wordcloud(self.wordcloud_xl, xl_data, "wordcloud_xl.png")
+        if not wy_data and not xl_data:
+            self.label_9.setText("暂无新闻")
+            return
 
-        print(text_wy)
-        print(text_xl)
-
-        # 生成词云
-        wordcloud_wy = self.generate_wordcloud_wy(text_wy)
-        wordcloud_xl = self.generate_wordcloud_xl(text_xl)
-
-        # 显示词云
-        self.wordcloud_wy.setPixmap(QPixmap(wordcloud_wy))
-        self.wordcloud_xl.setPixmap(QPixmap(wordcloud_xl))
-
-        # 生成饼图
-        pie_chart = self.generate_pie_chart(len(text_wy.split()), len(text_xl.split()))
+        pie_chart = self.generate_pie_chart(len(wy_data), len(xl_data))
         self.label_9.setScaledContents(True)
         self.label_9.setPixmap(QPixmap(pie_chart))
 
-    def generate_wordcloud_wy(self, text):
-        """生成词云图"""
-        wordcloud = WordCloud(font_path="simhei.ttf", width=200, height=150, background_color="white").generate(
-            text)
-        wordcloud.to_file("wordcloud_wy.png")
-        return "wordcloud_wy.png"
+    @staticmethod
+    def _show_wordcloud(label, rows, output):
+        titles = ((row[3] or "").strip() for row in rows)
+        text = " ".join(title for title in titles if title)
+        cloud = WordCloud(font_path="simhei.ttf", width=200, height=150, background_color="white")
+        frequencies = cloud.process_text(text)
+        if not frequencies:
+            label.setText("暂无可用标题")
+            return
 
-    def generate_wordcloud_xl(self, text):
-        """生成词云图"""
-        wordcloud = WordCloud(font_path="simhei.ttf", width=200, height=150, background_color="white").generate(
-            text)
-        wordcloud.to_file("wordcloud_xl.png")
-        return "wordcloud_xl.png"
+        cloud.generate_from_frequencies(frequencies)
+        cloud.to_file(output)
+        label.setPixmap(QPixmap(output))
 
     def generate_pie_chart(self, wy_count, xl_count):
-        plt.rcParams['font.family'] = 'SimHei'  # Windows 系统常用字体
-        """生成饼图"""
-        labels = ['网易', '新浪']
-        sizes = [wy_count, xl_count]
-        plt.figure()
-        plt.pie(sizes, labels=labels, autopct='%1.1f%%', startangle=90)
-        plt.savefig("pie_chart.png")
+        """生成网易和新浪的新闻数量占比饼图。"""
+        plt.rcParams['font.family'] = 'SimHei'
+        fig, ax = plt.subplots()
+        try:
+            ax.pie([wy_count, xl_count], labels=['网易', '新浪'], autopct='%1.1f%%', startangle=90)
+            fig.savefig("pie_chart.png")
+        finally:
+            plt.close(fig)
         return "pie_chart.png"
 
     def cralwer_wy(self):
